@@ -1,0 +1,128 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cloud-Based High Availability and Disaster Recovery Application</title>
+<style>
+:root{--ink:#0a1020;--panel:#111a2e;--panel2:#0d1527;--line:#22304d;--text:#e8eefc;--mute:#93a4c7;--acc:#38e1b0;--acc2:#5b8cff;--bad:#ff5c6c;--warn:#ffb454}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:var(--ink);color:var(--text);line-height:1.55}
+a{color:inherit;text-decoration:none}
+.bar{position:sticky;top:0;z-index:5;backdrop-filter:blur(10px);background:rgba(10,16,32,.85);border-bottom:1px solid var(--line)}
+nav{display:flex;justify-content:space-between;align-items:center;gap:14px;max-width:1150px;margin:0 auto;padding:12px 20px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+.logo i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;color:#06231b;font-style:normal;font-weight:800}
+.links{display:flex;gap:18px;font-size:14px;color:var(--mute)}.links a:hover{color:var(--text)}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:13px;color:var(--mute)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--acc);animation:pulse 2s infinite}.dot.bad{background:var(--bad);animation:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(56,225,176,.6)}70%{box-shadow:0 0 0 10px rgba(56,225,176,0)}100%{box-shadow:0 0 0 0 rgba(56,225,176,0)}}
+.hero{max-width:1150px;margin:0 auto;padding:54px 20px 26px}
+.eyebrow{color:var(--acc);font-weight:700;letter-spacing:2px;font-size:12px;text-transform:uppercase}
+.hero h1{margin:10px 0 12px;font-size:clamp(30px,5.2vw,56px);line-height:1.08;letter-spacing:-1px;max-width:960px}
+.hero h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:0;color:var(--mute);font-size:18px;max-width:720px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.btn{border:0;border-radius:10px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer;color:#06231b;background:linear-gradient(135deg,var(--acc),#7af0cb)}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}.btn.red{background:linear-gradient(135deg,#ff5c6c,#ff8a6b);color:#2a0509}
+.btn.blue{background:linear-gradient(135deg,var(--acc2),#8fb0ff);color:#06122e}.btn:hover{filter:brightness(1.08)}
+.wrap{max-width:1150px;margin:0 auto;padding:0 20px 50px;display:grid;gap:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.card small{display:block;color:var(--mute);text-transform:uppercase;font-size:11px;letter-spacing:1.2px;margin-bottom:8px}
+.card b{font-size:20px;word-break:break-all}.ok{color:var(--acc)}.bad{color:var(--bad)}
+h2{margin:0 0 4px;font-size:21px}.sub{color:var(--mute);margin:0 0 16px;font-size:15px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px}@media(max-width:860px){.two{grid-template-columns:1fr}}
+.row{display:flex;gap:10px;flex-wrap:wrap}form{margin:0}
+input{width:100%;margin-bottom:10px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit}
+input:focus{outline:2px solid var(--acc2);border-color:transparent}
+ul{list-style:none;margin:14px 0 0;padding:0}li{padding:11px 0;border-top:1px solid var(--line);font-size:14px}
+li span.t{display:block;color:var(--mute);font-size:12px;margin-top:2px}li b{color:var(--acc)}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;padding:2px 8px;border-radius:6px;margin-right:8px;background:#1b2745;color:var(--mute)}
+.tag.failure{background:#3a1620;color:var(--bad)}.tag.recovery,.tag.restore{background:#10332c;color:var(--acc)}.tag.backup{background:#1a2850;color:#8fb0ff}
+.bk{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.btn.sm{padding:6px 12px;font-size:13px}
+svg text{font-family:"Segoe UI",Arial,sans-serif}
+footer{text-align:center;color:var(--mute);font-size:13px;padding:0 20px 34px}
+.note{font-size:12px;color:var(--mute);margin-top:12px}
+</style></head><body>
+<div class="bar"><nav>
+ <div class="logo"><i>HA</i>High Availability &amp; Disaster Recovery</div>
+ <div class="links"><a href="#dashboard">Dashboard</a><a href="#architecture">Architecture</a><a href="#test">Resilience test</a><a href="#backup">Backup &amp; recovery</a><a href="#records">Records</a></div>
+ <span class="pill"><span class="dot {{ 'bad' if failed else '' }}" id="pdot"></span><span id="ptxt">{{ 'Degraded: server out of rotation' if failed else 'All systems operational' }}</span></span>
+</nav></div>
+
+<header class="hero">
+ <div class="eyebrow">Fault-tolerant cloud platform</div>
+ <h1>Cloud-Based <span>High Availability</span> and <span>Disaster Recovery</span> Application</h1>
+ <p>A multi-zone, self-healing application on AWS that stays online when servers fail and restores data after a disaster.</p>
+ <div class="cta"><a class="btn" href="#dashboard">Open live dashboard</a><a class="btn ghost" href="#test">Run resilience test</a><a class="btn ghost" href="#backup">Backup &amp; restore</a></div>
+</header>
+
+<main class="wrap">
+<section id="dashboard"><div class="grid">
+ <div class="card"><small>Serving instance</small><b>{{ info.instance }}</b></div>
+ <div class="card"><small>Availability zone</small><b>{{ info.zone }}</b></div>
+ <div class="card"><small>Database</small><b class="{{ 'ok' if db_ok else 'bad' }}" id="cdb">{{ 'Connected' if db_ok else 'Unreachable' }}</b></div>
+ <div class="card"><small>Server health</small><b class="{{ 'bad' if failed else 'ok' }}" id="chl">{{ 'Failing (simulated)' if failed else 'Healthy' }}</b></div>
+ <div class="card"><small>Server uptime</small><b id="cup">{{ uptime }}</b></div>
+ <div class="card"><small>Requests handled</small><b id="creq">{{ requests }}</b></div>
+ <div class="card"><small>Protected records</small><b>{{ total }}</b></div>
+ <div class="card"><small>Backups available</small><b>{{ backups|length }}</b></div>
+</div></section>
+
+<section class="card" id="architecture"><h2>Architecture</h2>
+<p class="sub">Traffic is shared across two zones. A failed server is detected, removed and replaced automatically.</p>
+<svg viewBox="0 0 1000 330" width="100%" role="img" aria-label="Architecture diagram">
+ <defs><marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#38e1b0"/></marker></defs>
+ <g stroke="#22304d" stroke-width="1.5">
+ <rect x="10" y="125" width="120" height="70" rx="14" fill="#111a2e"/>
+ <rect x="190" y="115" width="170" height="90" rx="14" fill="#111a2e"/>
+ <rect x="430" y="20" width="270" height="130" rx="16" fill="#0d1527"/><rect x="430" y="180" width="270" height="130" rx="16" fill="#0d1527"/>
+ <rect x="460" y="50" width="210" height="80" rx="12" fill="#111a2e"/><rect x="460" y="210" width="210" height="80" rx="12" fill="#111a2e"/>
+ <rect x="770" y="105" width="210" height="110" rx="14" fill="#111a2e"/>
+ </g>
+ <g fill="#e8eefc" font-size="15" font-weight="700" text-anchor="middle">
+ <text x="70" y="165">Users</text><text x="275" y="155">Load Balancer</text><text x="565" y="85">EC2 + Docker</text><text x="565" y="245">EC2 + Docker</text><text x="875" y="150">Database (RDS)</text></g>
+ <g fill="#93a4c7" font-size="12" text-anchor="middle">
+ <text x="70" y="183">Internet</text><text x="275" y="175">Health checks</text><text x="565" y="105">Private subnet, Auto Scaling</text><text x="565" y="265">Private subnet, Auto Scaling</text><text x="875" y="172">Automated backups</text>
+ <text x="565" y="40" fill="#ffb454" font-weight="700">AVAILABILITY ZONE A</text><text x="565" y="200" fill="#ffb454" font-weight="700">AVAILABILITY ZONE B</text>
+ <text x="875" y="192">+ snapshots in S3</text></g>
+ <g stroke="#38e1b0" stroke-width="2.5" fill="none" marker-end="url(#ar)">
+ <path d="M130 160 H186"/><path d="M360 145 L456 100"/><path d="M360 175 L456 250"/><path d="M670 90 L766 140"/><path d="M670 250 L766 180"/></g>
+</svg></section>
+
+<div class="two">
+<section class="card" id="test"><h2>Resilience test</h2>
+<p class="sub">Break this server on purpose. Its health check fails, the load balancer stops sending it traffic and Auto Scaling replaces it.</p>
+<div class="row"><form method="post" action="/fail"><button class="btn red">Simulate server failure</button></form>
+<form method="post" action="/recover"><button class="btn">Recover server</button></form></div>
+<p class="note">Health check endpoint: <code>/health</code> (returns 200 when healthy, 500 when failed).</p></section>
+
+<section class="card" id="backup"><h2>Backup &amp; recovery</h2>
+<p class="sub">Snapshot the protected records, then restore them after data loss.</p>
+<div class="row"><form method="post" action="/backup"><button class="btn blue">Create backup now</button></form>
+{% if backups %}<form method="post" action="/restore"><button class="btn">Restore latest backup</button></form>{% endif %}</div>
+{% if backups %}<ul>{% for b in backups %}<li class="bk"><div>Backup #{{ b[0] }} <span class="t">{{ b[1] }} UTC &middot; {{ b[2] }} records</span></div>
+<form method="post" action="/restore"><input type="hidden" name="id" value="{{ b[0] }}"><button class="btn ghost sm">Restore</button></form></li>{% endfor %}</ul>
+{% else %}<ul><li><span class="t">No backups yet. Create one first.</span></li></ul>{% endif %}
+<p class="note">Records created after a backup are lost on restore: this is the recovery point.</p></section>
+</div>
+
+<div class="two">
+<section class="card" id="records"><h2>Protected records</h2>
+<p class="sub">Entries stored in the database and covered by backups.</p>
+{% if db_ok %}<form method="post" action="/notes"><input name="author" placeholder="Your name"><input name="message" placeholder="Record details" required><button class="btn">Save record</button></form>
+<ul>{% for n in notes %}<li><b>{{ n[0] }}</b> &middot; {{ n[1] }}<span class="t">{{ n[2] }} UTC</span></li>{% else %}<li><span class="t">No records yet.</span></li>{% endfor %}</ul>
+{% else %}<p class="bad">The database is unreachable, but the application is still serving users.</p>{% endif %}</section>
+
+<section class="card"><h2>Activity log</h2><p class="sub">Failures, recoveries, backups and restores.</p>
+<ul>{% for e in events %}<li><span class="tag {{ e[1] }}">{{ e[1] }}</span>{{ e[2] }}<span class="t">{{ e[0] }} UTC</span></li>{% else %}<li><span class="t">No activity yet.</span></li>{% endfor %}</ul></section>
+</div>
+</main>
+<footer>Built on AWS &middot; EC2 &middot; Auto Scaling &middot; Application Load Balancer &middot; VPC &middot; RDS &middot; CloudWatch &middot; SNS</footer>
+<script>
+async function tick(){try{const r=await fetch('/api/status');const d=await r.json();
+document.getElementById('cup').textContent=d.uptime;document.getElementById('creq').textContent=d.requests;
+const dot=document.getElementById('pdot'),t=document.getElementById('ptxt');
+dot.className='dot'+(d.failed?' bad':'');t.textContent=d.failed?'Degraded: server out of rotation':'All systems operational';
+const h=document.getElementById('chl');h.textContent=d.failed?'Failing (simulated)':'Healthy';h.className=d.failed?'bad':'ok';
+const b=document.getElementById('cdb');b.textContent=d.db_ok?'Connected':'Unreachable';b.className=d.db_ok?'ok':'bad';}catch(e){}}
+setInterval(tick,3000);
+</script></body></html>
